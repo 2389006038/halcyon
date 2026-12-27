@@ -1,12 +1,12 @@
 # Halcyon
 
-**A PolyStrata fork for running Qwen4-35B-A3B (GSQ-RCO IQ3_XXS main weights ~3.25-bit, ~14.5 GiB + Q8_0 PLE/engram table ~20.3 GiB) on an 8 GiB VRAM / 16 GiB RAM laptop GPU.**
+**A PolyStrata fork for running Qwen4-35B-A3B (GSQ-RCO IQ3_XXS main weights about 3.25-bit, about 14.5 GiB + Q8_0 PLE/engram table about 20.3 GiB) on an 8 GiB VRAM / 16 GiB RAM laptop GPU.**
 Binary builds are architecture-specific (ours: `-DCMAKE_CUDA_ARCHITECTURES=120-real`). The GitHub
 Release v0.1.0 attaches `strata-poly-linux-x64-cu131-sm120` — ready for **RTX 50 series (sm_120)** with
 CUDA 13.1 runtime libs (sha256 `95f9469b5c2be24b3e2c07de8b20db50e50a59c78a13eccc9b8581523659e1f3`);
 other cards: rebuild for your arch.
 
-> 中文介绍见 [README.md](README.md)。
+> 中文介绍见 [README.halcyon.zh-CN.md](README.halcyon.zh-CN.md)。
 
 Halcyon = PolyStrata (engine + Python serve + web monitor)
 + the Apache-2.0 `qwen4-sm89.patch` from [appergb/Qwen4-8G-Turbo](https://github.com/appergb/Qwen4-8G-Turbo)
@@ -16,7 +16,7 @@ Halcyon = PolyStrata (engine + Python serve + web monitor)
 fast and cache-consistent (no re-reading the prompt, no dropped KV, no quality loss).
 
 Tested on: NVIDIA RTX 5060 Laptop 8 GiB (sm_120), Intel Core Ultra 7 251HX (18 cores), 15.0 GiB usable RAM (16 GB physical), Kubuntu 26.04, CUDA 13.1.
-Model: Qwen4-35B-A3B **GSQ-RCO IQ3_XXS** main weights (35B MoE, ~3B active, ~3.25-bit) + **Q8_0** ngram PLE/engram table
+Model: Qwen4-35B-A3B **GSQ-RCO IQ3_XXS** main weights (35B MoE, about 3B active, about 3.25-bit) + **Q8_0** ngram PLE/engram table
 (the PLE table is Q8_0, not IQ3; read on demand with `--ple-direct`).
 Weights are not in this repo — see "Model files" below.
 
@@ -25,7 +25,7 @@ Weights are not in this repo — see "Model files" below.
 | | value |
 |---|---|
 | context | 524,288 tokens (`--kv nvfp4`) |
-| decode (72K prompt, official sampling, xhigh) | ~110–130 tok/s (MTP built-in, ~54% draft acceptance) |
+| decode (72K prompt, official sampling, xhigh) | about 110–130 tok/s (MTP built-in, about 54% draft acceptance) |
 | prompt read (long task) | median 0.8 s, 99.88% reused (after the respell fix) |
 | experts | 4,390 VRAM / 6,106 pinned RAM + 1,965 spare slots (2.0 GiB); VRAM-shed experts move to RAM, and back to the file when RAM is tight (three-tier flow) |
 | PLE row-cache hit rate | 86–91% (S3-FIFO, 2M rows, persisted across restarts) |
@@ -104,7 +104,7 @@ Floating-isle Three.js scene written by the model in one Pi agent task (10:39:54
 | output tokens | 342,319, weighted decode **113.7 tok/s** |
 | prompt read | median **0.8 s** (26-1,000 new tokens); first 4,552-token read 9.3 s |
 | context peak | 371K / 512K |
-| GPU | median 90%, 68-69 C, ~77 W |
+| GPU | median 90%, 68-69 C, about 77 W |
 | RAM / swap | 13.1 GiB / 3.3 GiB (8 GiB zram) |
 
 By context length (decode median / cache hit): <20K 110.6 / 44.2%; 60-120K 137.4 / 97.6%;
@@ -204,7 +204,7 @@ Disk:
 | | value |
 |---|---|
 | SSD read | 508 GB (cold experts read back from the SSD) |
-| SSD write | ~12 GB (3 conversation snapshot parks ≈ 9 GB) |
+| SSD write | about 12 GB (3 conversation snapshot parks ≈ 9 GB) |
 | zram swap compressed writes | 100+ GB (in RAM, not disk wear) |
 
 ## Runtime requirements
@@ -221,23 +221,23 @@ Tested on (the machine these numbers come from):
 | CPU | Intel Core Ultra 7 251HX (18 cores: 6 P + 12 E) |
 | RAM | 16 GB physical (15.0 GiB usable) minimum for this config |
 | Swap | zram (8 GiB) recommended; the pinned expert cache may be compressed there |
-| Disk | ~35 GiB model files (IQ3_XXS main ~14.5 GiB + Q8_0 PLE ~20.3 GiB) + up to 16 GiB conversation disk tier (configurable) |
+| Disk | about 35 GiB model files (IQ3_XXS main about 14.5 GiB + Q8_0 PLE about 20.3 GiB) + up to 16 GiB conversation disk tier (configurable) |
 | Python | 3.14, stdlib + `jinja2` (chat template); see `terminal/requirements.txt` |
 
 Notes:
 - The engine builds for the architecture you pass in `-DCMAKE_CUDA_ARCHITECTURES`
   (our config is `120-real`); rebuild for your own GPU.
 - The config expects the full weights in RAM/VRAM: 4,390 experts in VRAM
-  (~4.8 GiB), the rest (6,106) in pinned host RAM (~7.1 GiB) via
+  (about 4.8 GiB), the rest (6,106) in pinned host RAM (about 7.1 GiB) via
   `--lock-experts`; `STRATA_POLY_MIRROR_SPARE_GIB=2.0` adds 1,965 *empty* host
   slots (they cost no RAM pages until a VRAM-shed expert lands there, so this
-  is capacity, not overhead). On 16 GiB RAM this leaves ~2–4 GiB for the OS.
+  is capacity, not overhead). On 16 GiB RAM this leaves about 2–4 GiB for the OS.
   With less RAM, drop `--lock-experts` (slower: cold experts are re-read from
   the SSD); lowering `STRATA_POLY_MIRROR_SPARE_GIB` saves no memory, it only
   removes the slots a shed expert could move into.
 - `--ple-direct` reads the PLE ngram table from the GGUF file on demand (not
   kept in RAM); `STRATA_PLE_CACHE_FILE` keeps the S3-FIFO row cache on disk
-  between restarts (~0.3 GB).
+  between restarts (about 0.3 GB).
 - `STRATA_PLE_THREADS=16` (CPU threads for the PLE gather pool).
 
 ## Model files (not in this repo)
@@ -251,8 +251,8 @@ table is published separately as `Qwen4-35B-A3B-engram-Q8_0.gguf` (21,760,487,61
 We downloaded that file and **renamed** it to `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf`
 (and symlinked `Qwen4-35B-A3B-ngram-Q8_0.gguf` to it for `--ple-gguf`).
 
-- `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` (main weights, ~14.5 GiB)
-- `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf` = the renamed `Qwen4-35B-A3B-engram-Q8_0.gguf` (**PLE ngram table, Q8_0**, ~20.3 GiB, read on demand by `--ple-direct`)
+- `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf` (main weights, about 14.5 GiB)
+- `Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-00002-of-00002.gguf` = the renamed `Qwen4-35B-A3B-engram-Q8_0.gguf` (**PLE ngram table, Q8_0**, about 20.3 GiB, read on demand by `--ple-direct`)
 - `Qwen4-35B-A3B-ngram-Q8_0.gguf` → symlink to the PLE table above (`--ple-gguf`)
 - `mmproj-Qwen4-35B-A3B-BF16.gguf` (vision, optional)
 - `draft_vocab.bin` (curated MTP draft vocab, optional but used in our config)
