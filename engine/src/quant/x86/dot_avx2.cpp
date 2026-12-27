@@ -1528,8 +1528,8 @@ static inline __m256 poly_swiglu_ps(__m256 gv, __m256 uv, __m256 vgs, __m256 vus
     return _mm256_mul_ps(_mm256_div_ps(g, _mm256_add_ps(_mm256_set1_ps(1.0f), e)), u);
 }
 
-void poly_silu_span_avx2(int n, float* STRATA_RESTRICT dst, const float* STRATA_RESTRICT g,
-                         const float* STRATA_RESTRICT u, float g_scale, float u_scale, float limit) {
+void poly_silu_span_avx2(int n, float* dst, const float* g, const float* u,
+                         float g_scale, float u_scale, float limit) {
     const __m256 vgs = _mm256_set1_ps(g_scale), vus = _mm256_set1_ps(u_scale);
     const __m256 vlim = _mm256_set1_ps(limit), vnlim = _mm256_set1_ps(-limit);
     int q = 0;

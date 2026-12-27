@@ -1388,6 +1388,15 @@ size_t ram_available(bool* own = nullptr) {
 #endif
 }
 
+size_t pinned_ram_headroom_bytes() {
+    if (const char* v = std::getenv("STRATA_POLY_PIN_HEADROOM_MIB")) {
+        char* end = nullptr;
+        const long n = std::strtol(v, &end, 10);
+        if (end != v && !*end && n >= 0 && n <= 65536) return (size_t) n << 20;
+    }
+    return kPinnedRamHeadroomBytes;
+}
+
 }  // namespace
 
 // One expert on its way into the cache.  The engine's thread asks, the follower copies and sends, and the engine's
@@ -8347,7 +8356,8 @@ void Engine::init_warm_swaps() {
     const size_t asked = warm_pin_budget(size_t(mib) << 20, cold_lut_budget(opt_.ram_experts_mib),
                                          pool_bytes_, cold_lut_reserved_);
     if (!asked) return;
-    const auto budget = compute_pinned_ram_budget(asked, ram_available(), cached_file_bytes(), true);
+    const auto budget = compute_pinned_ram_budget(asked, ram_available(), cached_file_bytes(), true,
+                                                  pinned_ram_headroom_bytes());
     if (!budget.avail_known || !budget.budget_bytes) return;
     std::vector<ColdExpertCand> candidates;
     for (int il = 0; il < (int) layers_.size(); ++il) {
@@ -9868,7 +9878,8 @@ void Engine::load(const Options& o) {
             }
             const size_t asked_bytes = lut_budget_bytes;
             const PinnedRamBudget ram_b =
-                compute_pinned_ram_budget(asked_bytes, ram_available(), cached_file_bytes(), kIsWindows);
+                compute_pinned_ram_budget(asked_bytes, ram_available(), cached_file_bytes(), kIsWindows,
+                                          pinned_ram_headroom_bytes());
             const BoundedPinnedPlan plan = compute_bounded_pinned_plan(
                 ram_b.budget_bytes, want_lut, specs, cands, (size_t) 2 * kCpuRows * kMaxUsed);
             pool_bytes_ = 0;
@@ -9892,7 +9903,8 @@ void Engine::load(const Options& o) {
             init_unbounded_cold_pool(false);
         }
     } else if (opt_.lock_experts) {
-        lut_budget_bytes = compute_unbounded_lock_cap(ram_available(), cached_file_bytes(), kIsWindows);
+        lut_budget_bytes = compute_unbounded_lock_cap(ram_available(), cached_file_bytes(), kIsWindows,
+                                                      pinned_ram_headroom_bytes());
     }
     if (!workers_) {   // a later card's engine has the first one's
         workers_ = std::make_shared<Workers>(threads);
@@ -10905,7 +10917,7 @@ void Engine::lock_outside(const std::vector<std::pair<int, int>>& outside) {
 #else
     constexpr bool kIsWin = false;
 #endif
-    size_t cap = compute_unbounded_lock_cap(ram_available(), cached_file_bytes(), kIsWin);
+    size_t cap = compute_unbounded_lock_cap(ram_available(), cached_file_bytes(), kIsWin, pinned_ram_headroom_bytes());
     size_t already_pinned = 0;
     for (const auto& rg : pinned_host_ranges_) already_pinned += rg.second;
     if (cap != SIZE_MAX) cap = cap > already_pinned ? (cap - already_pinned) : 0;
